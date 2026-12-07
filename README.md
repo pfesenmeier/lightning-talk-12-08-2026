@@ -24,3 +24,5 @@ run it with `:lua`, and read the output in `:messages`.
 - **LSP**: `vim.lsp.config()` and `vim.lsp.enable()`, with no plugin
 - **HTTP**: `vim.net.request()` to GET (new in 0.12), `vim.uv.new_tcp()` to
   serve
+- **Client / server**: `:restart`, `:detach`, `:connect` (new in 0.12),
+  `--remote-ui`, and `vim.rpcrequest()` to drive another nvim from Lua

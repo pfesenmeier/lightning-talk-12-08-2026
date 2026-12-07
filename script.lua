@@ -262,3 +262,64 @@ do
     print('server closed')
   end))
 end
+
+---------------------------------------------------------------------------
+-- CLIENT / SERVER: every nvim is a server, the TUI is just a client
+---------------------------------------------------------------------------
+--
+-- Demo sequence (:h ui-lifecycle). Start the talk nvim at a known address:
+--
+--   $ nvim --listen /tmp/talk.sock -u init.lua script.lua
+--
+--  1. Run "Who am I?" below            -> startreason = normal
+--  2. :restart lua print('back! startreason = ' .. vim.v.startreason)
+--     Same windows, same cursor, brand new process (ZR does the same).
+--     Run "Who am I?" again: new pid, startreason = restart.
+--  3. :detach
+--     The terminal is back, but the editor is still running:
+--       $ nvim --server /tmp/talk.sock --remote-expr 'v:servername'
+--       $ nvim --server /tmp/talk.sock --remote README.md
+--       $ nvim --server /tmp/talk.sock --remote-ui
+--     Reattached, and README.md is open.
+--  4. Run "Start a second nvim" and "Drive it over RPC" below.
+--  5. :connect /tmp/talk-other.sock
+--     This UI now shows the other nvim, with the text Lua wrote into it.
+--  6. :connect! /tmp/talk.sock
+--     Back home; the "!" stops the other nvim, since no UI is left on it.
+
+-- Who am I? Server address, process, why it started, attached UIs
+do
+  print('server:     ', vim.v.servername)
+  print('all servers:', table.concat(vim.fn.serverlist(), ', '))
+  print('pid:        ', vim.uv.os_getpid())
+  print('startreason:', vim.v.startreason)
+  for _, ui in ipairs(vim.api.nvim_list_uis()) do
+    print(('ui on channel %d: %dx%d'):format(ui.chan, ui.width, ui.height))
+  end
+end
+
+-- Start a second nvim: headless, no UI at all, listening on its own socket
+do
+  local addr = '/tmp/talk-other.sock'
+  vim.fn.jobstart({ 'nvim', '--headless', '--clean', '--listen', addr }, { detach = true })
+  local up = vim.wait(3000, function() return vim.uv.fs_stat(addr) ~= nil end)
+  print(up and ('other nvim listening on ' .. addr) or 'other nvim did not start')
+end
+
+-- Drive it over RPC from Lua: the same API every UI and plugin client uses
+do
+  local chan = vim.fn.sockconnect('pipe', '/tmp/talk-other.sock', { rpc = true })
+  vim.rpcrequest(chan, 'nvim_buf_set_lines', 0, 0, -1, false, {
+    '# Written over RPC',
+    '',
+    'from ' .. vim.v.servername .. ' (pid ' .. vim.uv.os_getpid() .. ')',
+    'at ' .. os.date('%H:%M:%S'),
+  })
+  vim.rpcrequest(chan, 'nvim_set_option_value', 'filetype', 'markdown', {})
+  local info = vim.rpcrequest(chan, 'nvim_exec_lua', [[
+    return { pid = vim.uv.os_getpid(), uis = #vim.api.nvim_list_uis() }
+  ]], {})
+  print(('other nvim: pid %d, %d UIs attached'):format(info.pid, info.uis))
+  vim.fn.chanclose(chan)
+  print('now try  :connect /tmp/talk-other.sock')
+end

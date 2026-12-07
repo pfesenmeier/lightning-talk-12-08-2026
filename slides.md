@@ -31,3 +31,17 @@ What used to need a plugin (or a shell-out) is one call away
 - **HTTP** — `vim.net.request(url)` to GET, `vim.uv.new_tcp()` to serve
 
 `script.lua` — select a block, `:'<,'>lua`, watch `:messages`
+
+## Client / server: one editor, many UIs
+
+Every `nvim` is a server; the terminal UI is just a client (`:h ui-lifecycle`)
+
+- `:restart` — new process, same session and windows (`ZR`)
+<!-- pause -->
+- `:detach` — close the UI, the editor keeps running
+<!-- pause -->
+- `nvim --server $ADDR --remote-ui` — attach again, from any terminal
+<!-- pause -->
+- `:connect $ADDR` — move this UI to another running nvim
+<!-- pause -->
+- `vim.rpcrequest()` — drive any nvim from Lua, with the API the UIs use
