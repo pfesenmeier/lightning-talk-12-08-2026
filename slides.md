@@ -70,6 +70,60 @@ Not in 0.12 (what this demo runs), but close:
 <!-- pause -->
 - `nvim_open_term()` — a terminal with Lua behind it, no process needed
 
+## Closing the loop: the agent calls back
+
+An agent in a `:terminal` can reach the editor it runs in
+
+- `$NVIM` — Neovim sets it in every terminal: its own server socket
+<!-- pause -->
+- `nvim --server $NVIM --remote-send ':e foo.lua<CR>'` — type keys into it
+<!-- pause -->
+- `--remote-expr` evaluates and prints, but writes escape codes on a tty
+<!-- pause -->
+- So the skills use `nvim -l`: a script with the whole `vim` module, no UI
+<!-- pause -->
+- `vim.fn.sockconnect('pipe', $NVIM, { rpc = true })` → a channel
+<!-- pause -->
+- `vim.rpcrequest(chan, 'nvim_exec_lua', 'return dofile(...)', ...)` — run Lua inside the editor, get the result back
+
+## Skills: teach the agent the trick
+
+A skill is a folder: `SKILL.md` plus the scripts it calls
+
+```markdown
+---
+name: nvim-state
+description: Read the live state of the user's Neovim ... Use
+  whenever the user refers to their editor: "this file", "my selection"
+allowed-tools: Bash("${CLAUDE_SKILL_DIR}/nvim-state" *)
+---
+```
+
+<!-- pause -->
+- `description` — when to reach for it; the agent reads only this up front
+<!-- pause -->
+- The body — commands, and how to read the output right
+<!-- pause -->
+- Symlink the folder into `~/.claude/skills/`, and it is there next session
+
+## nvim-state and nvim-run
+
+From `plex.nvim/skills/`, both built on that one RPC call
+
+- `nvim-state` — reads: `summary`, `selection`, `diagnostics`, `lines`, `quickfix`
+<!-- pause -->
+- "Fix this" → the agent's own terminal is excluded, so focus is `wincmd p`
+<!-- pause -->
+- Which terminal is mine? It sends its pids up the tree; nvim matches `jobpid()`
+<!-- pause -->
+- `nvim-run npm test` — a new terminal buffer you can open and watch
+<!-- pause -->
+- Output streams back to the agent, escape codes stripped, with the real exit code
+<!-- pause -->
+- Ctrl-C the agent → the job stops; outside Neovim it just runs the command
+
+Ask: "what's wrong in my editor?" · "run the tests"
+
 ## Closer: DOOM, built from the same parts
 
 `actually-doom.nvim` — `:Doom`, no shell, no pty

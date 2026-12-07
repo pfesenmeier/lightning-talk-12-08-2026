@@ -69,6 +69,12 @@ run it with `:lua`, and read the output in `:messages`.
   `chansend()`, `TermRequest` to catch escape sequences (OSC 7, OSC 133,
   your own), `TermClose` exit codes, and `nvim_open_term()`
 
+- **Agent skills**: `$NVIM`, `nvim -l` and `vim.rpcrequest()` let an agent
+  in a Neovim terminal call back into the editor. The talk demos
+  [plex.nvim](https://github.com/pfesenmeier/plex.nvim)'s `nvim-state` and
+  `nvim-run` skills: see its README to install them, then start your agent
+  from a `:terminal` in this config
+
 The demos target Neovim 0.12. Heads up for 0.13, coming soon: `:connect` with
 no arguments picks from known servers and ssh hosts, and
 `:connect ssh://[user@]host[:port]` attaches to nvim on a remote machine.
