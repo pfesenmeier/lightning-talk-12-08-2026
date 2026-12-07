@@ -45,3 +45,13 @@ Every `nvim` is a server; the terminal UI is just a client (`:h ui-lifecycle`)
 - `:connect $ADDR` — move this UI to another running nvim
 <!-- pause -->
 - `vim.rpcrequest()` — drive any nvim from Lua, with the API the UIs use
+
+## Coming in 0.13: `:connect` everywhere
+
+- `:connect` — no arguments: pick from known servers and `~/.ssh/config` hosts
+<!-- pause -->
+- `:connect ssh://[user@]host[:port]` — your UI, a remote nvim, over SSH
+<!-- pause -->
+- Copies your config over and installs nvim on the remote if needed
+<!-- pause -->
+- `:detach!` — survive a dropped connection, then `:connect` to pick it back up

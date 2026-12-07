@@ -323,3 +323,53 @@ do
   vim.fn.chanclose(chan)
   print('now try  :connect /tmp/talk-other.sock')
 end
+
+---------------------------------------------------------------------------
+-- COMING IN 0.13 (nightly): :connect with no arguments, and over SSH
+---------------------------------------------------------------------------
+--
+-- From :h :connect and :h remote-ssh on the master branch:
+--
+--   :connect
+--     A menu (vim.ui.select) of servers from serverlist() plus the hosts in
+--     ~/.ssh/config, most recently active first. Pick one to attach to it.
+--
+--   :connect ssh://[{user}@]{host}[:{port}]
+--     :connect ssh://myhost
+--     :connect ssh://user@192.168.1.100
+--     :connect ssh://root@server:2222
+--     Uses the remote nvim if it is at least as new as yours, otherwise
+--     installs one; copies stdpath('config') to ~/.config/nvim-remote/
+--     (no plugins: vim.pack installs those); runs it with
+--     NVIM_APPNAME=nvim-remote and attaches this UI through an SSH tunnel.
+--     Needs key-based ssh auth (it runs with BatchMode=yes, so no prompts).
+--
+--   :detach!
+--     Mark this UI "detachable": if the terminal or ssh link dies, the
+--     server keeps running. Reconnect with :connect ssh://myhost, then
+--     :connect (no arguments) on the remote to pick your old session.
+--
+-- Changes to the 0.12 demo above when running 0.13:
+--   - :connect! is gone. Plain :connect now stops the server you leave if
+--     this was its only UI, unless you ran :detach! first. So in step 5,
+--     run :detach! before :connect if you want to come back to talk.sock.
+--
+-- Demo sequence (0.13):
+--  1. Run "Start a second nvim" above, so there is a server to list.
+--  2. :connect              -> pick /tmp/talk-other.sock from the menu
+--  3. :connect              -> pick talk.sock again to come home
+--  4. :connect ssh://myhost -> same UI, the remote machine's nvim
+--     (the default statusline shows the remote hostname)
+
+-- Which servers would :connect list? serverlist() finds the other nvims too
+do
+  if vim.fn.has('nvim-0.13') == 1 then
+    -- info=true (0.13): address, pid, own, and last user activity per server
+    for _, s in ipairs(vim.fn.serverlist({ info = true })) do
+      print(('%-40s pid %-7d %s'):format(s.addr, s.pid, s.own and '(this one)' or ''))
+    end
+  else
+    print('running ' .. tostring(vim.version()) .. ': the :connect menu and ssh:// need 0.13')
+    vim.print(vim.fn.serverlist({ peer = true })) -- peer=true: other nvims, not just ours
+  end
+end

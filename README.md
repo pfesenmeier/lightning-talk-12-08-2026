@@ -26,3 +26,5 @@ run it with `:lua`, and read the output in `:messages`.
   serve
 - **Client / server**: `:restart`, `:detach`, `:connect` (new in 0.12),
   `--remote-ui`, and `vim.rpcrequest()` to drive another nvim from Lua
+- **Coming in 0.13**: `:connect` with no arguments picks from known servers
+  and ssh hosts; `:connect ssh://[user@]host[:port]` attaches to a remote nvim
