@@ -3,10 +3,15 @@
 Batteries Lua leaves out, built into Neovim (`:h lua-stdlib`)
 
 - `vim.iter` — `map` `filter` `fold` `take` `unique` `join`, lists *and* iterators
+<!-- pause -->
 - `vim.deepcopy` · `vim.tbl_deep_extend` · `vim.defaulttable` · `vim.spairs`
+<!-- pause -->
 - `vim.split` · `vim.trim` · `vim.startswith` · `vim.inspect` / `vim.print`
+<!-- pause -->
 - `vim.json` (now pretty: `indent`, `sort_keys`) · `vim.base64` · `vim.text.diff`
+<!-- pause -->
 - `vim.version` — parse, compare, ranges · `vim.list.unique` · `vim.list.bisect`
+<!-- pause -->
 - `vim.re` / `vim.lpeg` — real grammars, not just patterns
 
 ## Editor stdlib: the editor as a runtime
@@ -14,10 +19,15 @@ Batteries Lua leaves out, built into Neovim (`:h lua-stdlib`)
 What used to need a plugin (or a shell-out) is one call away
 
 - **Files** — `vim.fs.find` `root` `dir` `joinpath` `relpath` `ext` `rm`
+<!-- pause -->
 - **Watch** — `vim.uv.new_fs_event()` (libuv: inotify / FSEvents)
+<!-- pause -->
 - **Processes** — `vim.system(cmd):wait()` or async with a callback
+<!-- pause -->
 - **Tree-sitter** — parse any buffer or string, query it like a database
+<!-- pause -->
 - **LSP** — `vim.lsp.config()` + `vim.lsp.enable()`, no plugin needed
+<!-- pause -->
 - **HTTP** — `vim.net.request(url)` to GET, `vim.uv.new_tcp()` to serve
 
 `script.lua` — select a block, `:'<,'>lua`, watch `:messages`
