@@ -27,9 +27,14 @@ o.updatetime = 250
 
 -- Plugins
 vim.pack.add({
+  'https://github.com/MeanderingProgrammer/render-markdown.nvim',
   'https://github.com/pfesenmeier/slidedeck.nvim',
   'https://github.com/pfesenmeier/plex.nvim',
 })
+
+-- render-markdown: draws headings, tables and code blocks in the slides.
+-- Its icons need a Nerd Font in the terminal.
+require('render-markdown').setup({})
 
 -- slidedeck: `:Slidedeck [file]` toggles the presentation.
 require('slidedeck').setup()
