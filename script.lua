@@ -281,6 +281,8 @@ end
 --       $ nvim --server /tmp/talk.sock --remote README.md
 --       $ nvim --server /tmp/talk.sock --remote-ui
 --     Reattached, and README.md is open.
+--     Run the same --remote-ui in a second terminal, then "Who's connected?":
+--     two TUIs on one editor, typing in either shows up in both.
 --  4. Run "Start a second nvim" and "Drive it over RPC" below.
 --  5. :connect /tmp/talk-other.sock
 --     This UI now shows the other nvim, with the text Lua wrote into it.
@@ -295,6 +297,25 @@ do
   print('startreason:', vim.v.startreason)
   for _, ui in ipairs(vim.api.nvim_list_uis()) do
     print(('ui on channel %d: %dx%d'):format(ui.chan, ui.width, ui.height))
+  end
+end
+
+-- Who's connected? Every channel on this server: UIs, RPC clients, terminals
+do
+  print('server: ' .. vim.v.servername)
+  local ui_chans = {}
+  for _, ui in ipairs(vim.api.nvim_list_uis()) do
+    ui_chans[ui.chan] = ('%dx%d'):format(ui.width, ui.height)
+  end
+  for _, chan in ipairs(vim.api.nvim_list_chans()) do
+    local client = chan.client or {}
+    print(('chan %-3d %-8s %-8s %-12s %s'):format(
+      chan.id,
+      chan.stream,                 -- stdio, socket, job, stderr
+      chan.mode,                   -- rpc, terminal, bytes
+      client.name or '-',          -- e.g. nvim-tui (set via nvim_set_client_info)
+      ui_chans[chan.id] and ('UI ' .. ui_chans[chan.id]) or ''
+    ))
   end
 end
 
