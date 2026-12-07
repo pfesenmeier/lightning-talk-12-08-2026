@@ -106,9 +106,24 @@ else
 end
 
 -- plex: set up projects and term eagerly, since every workspace's nvim loads
--- this same config.
+-- this same config. plex starts those with plain `nvim`, which would load
+-- ~/.config/nvim instead: $VIMINIT, inherited by every program this nvim
+-- starts, points them back at this file.
+vim.env.VIMINIT = 'source ' .. vim.fn.fnameescape(vim.fs.joinpath(talk_dir, 'init.lua'))
 require('plex.projects').setup()
 require('plex.term').setup()
+
+-- plex.termlink: click or `gf` on OSC 8 links printed in terminals
+require('plex.termlink').setup()
+
+-- Statusline: the agent state of this window's terminal (plex.term), and
+-- the number of agents in every running workspace (plex.explorer).
+function _G.TalkStatus()
+  local win = vim.g.statusline_winid or vim.api.nvim_get_current_win()
+  local icon = PlexTerm.get_icon(vim.api.nvim_win_get_buf(win))
+  return (icon and icon .. ' ' or '') .. require('plex.explorer').statusline()
+end
+vim.o.statusline = '%<%f %h%m%r%{v:lua.TalkStatus()}%=%-14.(%l,%c%V%) %P'
 
 local explorer = require('plex.explorer')
 vim.keymap.set('n', '<Leader>ep', explorer.open, { desc = 'Projects' })

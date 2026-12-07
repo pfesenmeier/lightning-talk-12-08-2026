@@ -519,3 +519,131 @@ do
   })
   vim.fn.chansend(vim.g.demo_term_chan, 'exit 3\r')
 end
+
+---------------------------------------------------------------------------
+-- PLEX: agents side by side, built from the parts above
+---------------------------------------------------------------------------
+--
+-- plex.nvim is set up in init.lua. fake-agent.sh, next to this file, is a
+-- pretend agent: it reports its state with OSC 7501 like Claude Code does,
+-- with no network or account. Swap in real Claude Code where noted.
+--
+-- Demo sequence:
+--  1. plex.term: run "A fake agent". Watch the statusline icon go
+--     ○ ◔ ◑ ◕, then ⏸ with a notification. Type y and Enter: ● and "is done".
+--     <C-b> then <C-w>p to get back here.
+--  2. plex.termlink: run "Links in a terminal", then click a link, or <C-b>
+--     and gf on it. <C-o> comes back.
+--  3. plex.projects: run "Add this folder as a project", then "Start its
+--     server", then :PlexProjectConnect lightning-talk-12-08-2026 and look
+--     around (:pwd, :ls). The printed :connect command brings you back.
+--  4. plex.agents: run "Start two agents", then "List the agents" a few
+--     times. The statusline counts them.
+--  5. plex.explorer: <Leader>ep. l on the project, l on default: the agents.
+--     h back to workspaces, add a line  demo/say hi  and press =, then y:
+--     a git worktree and an agent in it. <Tab> for every agent, <CR> on one
+--     to jump to it. q closes.
+--  6. Run "Clean up".
+
+-- A fake agent (plex.term): in a split; its state shows in the statusline
+do
+  local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(0))
+  vim.api.nvim_create_autocmd('User', {
+    group = vim.api.nvim_create_augroup('demo.plexterm', {}),
+    pattern = 'PlexTermStatus',
+    callback = function(ev)
+      local s = ev.data.status
+      print(('buffer %d: %s %s'):format(ev.data.buf, s and s.state or 'cleared',
+        s and (s.progress or s.kind or '') or ''))
+    end,
+  })
+  vim.cmd('botright 12split')
+  vim.cmd.enew()
+  vim.fn.jobstart({ vim.fs.joinpath(dir, 'fake-agent.sh'), 'fix the build' }, { term = true })
+  vim.cmd.startinsert()
+end
+
+-- What plex.term knows about every terminal (run after the one above)
+do
+  for buf, status in pairs(PlexTerm.statuses()) do
+    print(buf, PlexTerm.get_icon(buf), vim.inspect(status))
+  end
+  print('most urgent, sent to your terminal tab:', vim.inspect(PlexTerm.get_editor_icon()))
+end
+
+-- Links in a terminal (plex.termlink): OSC 8 links, clickable in nvim
+do
+  local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(0))
+  local init = vim.fs.joinpath(dir, 'init.lua')
+  local line = vim.iter(ipairs(vim.fn.readfile(init)))
+    :find(function(_, l) return l:find('plex.termlink', 1, true) end)
+  -- ESC ] 8 ; ; URI ESC \  text  ESC ] 8 ; ; ESC \
+  local link = function(uri, text) return ('\27]8;;%s\27\\%s\27]8;;\27\\'):format(uri, text) end
+  local text = table.concat({
+    'a file at a line: ' .. link(('file://%s#L%d'):format(init, line), 'init.lua'),
+    'a web page:       ' .. link('https://neovim.io/doc/user/terminal.html', 'terminal docs'),
+    'ls --hyperlink (GNU ls; eza --hyperlink on macOS):',
+  }, '\n')
+  vim.cmd('botright 12split')
+  vim.cmd.enew()
+  vim.fn.jobstart({ 'bash', '--norc', '-c',
+    'printf "%s\\n" "$1"; ls --hyperlink=always "$2"; exec bash --norc', '_', text, dir },
+    { term = true })
+  vim.defer_fn(function()
+    print('links:', vim.inspect(PlexTermLink.get_links(vim.api.nvim_get_current_buf())))
+  end, 500)
+end
+
+-- Add this folder as a project (plex.projects); a git repo, so worktrees
+do
+  local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(0))
+  local name = PlexProjects.add(dir)
+  for _, ws in ipairs(PlexProjects.workspaces(name)) do
+    print(ws.label, ws.path, ws.addr)
+  end
+end
+
+-- Start its server (plex.projects): a headless nvim; run Lua in it
+do
+  local name = 'lightning-talk-12-08-2026'
+  local addr = PlexProjects.ensure(name)
+  print('server:', addr)
+  print('its pid:', PlexProjects.run(name, 'default', 'return vim.fn.getpid()'),
+    'ours:', vim.fn.getpid())
+  print('its cwd:', PlexProjects.run(name, 'default', 'return vim.fn.getcwd()'))
+  print('running:', vim.inspect(vim.tbl_map(function(s) return s.label end, PlexProjects.servers())))
+  print(('go:   :PlexProjectConnect %s'):format(name))
+  print(('back: :connect %s'):format(vim.v.servername))
+end
+
+-- Start two agents (plex.agents) in the project's server, without showing
+-- them. To use real Claude Code, skip the setup line: agent_cmd defaults to
+-- { 'claude' }, with the prompt appended.
+do
+  local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(0))
+  require('plex.agents').setup({ agent_cmd = { vim.fs.joinpath(dir, 'fake-agent.sh') } })
+  local addr = PlexProjects.ensure('lightning-talk-12-08-2026')
+  print('buffer', PlexAgents.add(addr, 'fix the login bug'), 'in', addr)
+  print('buffer', PlexAgents.add(addr, 'write the release notes'), 'in', addr)
+end
+
+-- List the agents (plex.agents) in every running project server, asked over
+-- RPC. Run it a few times: the states move on.
+do
+  for _, a in ipairs(PlexAgents.list()) do
+    print(a.icon, a.server.label or a.server.addr, 'buffer ' .. a.bufnr, a.text)
+  end
+end
+
+-- Clean up: stop the project's servers (their agents with them), then drop
+-- it from the list. remove() refuses the project this nvim's cwd is in, so
+-- step out for it. A worktree made in the explorer stays: delete its line
+-- there first.
+do
+  local name = 'lightning-talk-12-08-2026'
+  if #PlexProjects.servers() > 0 then PlexProjects.stop(name, nil, true) end
+  vim.cmd.cd('~')
+  PlexProjects.remove(name, true)
+  vim.cmd.cd('-')
+  print('projects left:', #PlexProjects.list(), 'servers left:', #PlexProjects.servers())
+end
