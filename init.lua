@@ -6,6 +6,14 @@
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
+-- ui2 (experimental in 0.12): the new message and cmdline UI. No "Press
+-- ENTER" after multi-line output, and :messages opens in a pager window.
+-- Messages go to a small window that fades after 10 seconds, so they stay
+-- visible in Terminal mode too (the cmdline would show -- TERMINAL -- instead).
+require('vim._core.ui2').enable({
+  msg = { targets = 'msg', msg = { timeout = 10000 } },
+})
+
 -- Sanity options
 local o = vim.opt
 o.number = true

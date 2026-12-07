@@ -29,6 +29,10 @@ Keys:
 - `<Space>s` toggles the slides (`slides.md`)
 - `<C-b>` toggles in and out of Terminal mode
 
+The config turns on ui2, Neovim's experimental new message UI: output shows in
+a window at the bottom right for 10 seconds with no "Press ENTER" prompt, and
+`:messages` opens everything in a pager window (`q` closes it).
+
 ## Neovim stdlib highlights
 
 Demos for each are in [`script.lua`](script.lua): select a block with `vip`,
