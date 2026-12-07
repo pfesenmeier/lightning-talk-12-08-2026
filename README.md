@@ -26,5 +26,10 @@ run it with `:lua`, and read the output in `:messages`.
   serve
 - **Client / server**: `:restart`, `:detach`, `:connect` (new in 0.12),
   `--remote-ui`, and `vim.rpcrequest()` to drive another nvim from Lua
-- **Coming in 0.13**: `:connect` with no arguments picks from known servers
-  and ssh hosts; `:connect ssh://[user@]host[:port]` attaches to a remote nvim
+- **Terminal**: `:terminal` and `jobstart(cmd, { term = true })`,
+  `chansend()`, `TermRequest` to catch escape sequences (OSC 7, OSC 133,
+  your own), `TermClose` exit codes, and `nvim_open_term()`
+
+The demos target Neovim 0.12. Heads up for 0.13, coming soon: `:connect` with
+no arguments picks from known servers and ssh hosts, and
+`:connect ssh://[user@]host[:port]` attaches to nvim on a remote machine.

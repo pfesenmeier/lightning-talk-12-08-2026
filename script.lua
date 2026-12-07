@@ -345,52 +345,151 @@ do
   print('now try  :connect /tmp/talk-other.sock')
 end
 
+-- Other nvims on this machine: peer=true lists servers this one did not start
+do
+  print('ours:  ', table.concat(vim.fn.serverlist(), ', '))
+  print('peers: ', table.concat(vim.fn.serverlist({ peer = true }), ', '))
+end
+
 ---------------------------------------------------------------------------
--- COMING IN 0.13 (nightly): :connect with no arguments, and over SSH
+-- HEADS UP: 0.13 is coming soon (talk only, this demo runs on 0.12)
 ---------------------------------------------------------------------------
 --
--- From :h :connect and :h remote-ssh on the master branch:
+-- Not runnable on 0.12. From :h :connect and :h remote-ssh on master:
 --
 --   :connect
---     A menu (vim.ui.select) of servers from serverlist() plus the hosts in
---     ~/.ssh/config, most recently active first. Pick one to attach to it.
+--     No arguments: a menu of known nvim servers plus the hosts in
+--     ~/.ssh/config, most recently active first.
 --
 --   :connect ssh://[{user}@]{host}[:{port}]
---     :connect ssh://myhost
---     :connect ssh://user@192.168.1.100
---     :connect ssh://root@server:2222
---     Uses the remote nvim if it is at least as new as yours, otherwise
---     installs one; copies stdpath('config') to ~/.config/nvim-remote/
---     (no plugins: vim.pack installs those); runs it with
---     NVIM_APPNAME=nvim-remote and attaches this UI through an SSH tunnel.
---     Needs key-based ssh auth (it runs with BatchMode=yes, so no prompts).
+--     e.g. :connect ssh://myhost  or  :connect ssh://root@server:2222
+--     Attaches this UI to nvim on the remote over an SSH tunnel. Installs
+--     nvim there if needed, copies your config to ~/.config/nvim-remote/.
+--     Needs key-based ssh auth.
 --
 --   :detach!
---     Mark this UI "detachable": if the terminal or ssh link dies, the
---     server keeps running. Reconnect with :connect ssh://myhost, then
---     :connect (no arguments) on the remote to pick your old session.
+--     Keep the server running if the terminal or ssh link drops.
 --
--- Changes to the 0.12 demo above when running 0.13:
---   - :connect! is gone. Plain :connect now stops the server you leave if
---     this was its only UI, unless you ran :detach! first. So in step 5,
---     run :detach! before :connect if you want to come back to talk.sock.
---
--- Demo sequence (0.13):
---  1. Run "Start a second nvim" above, so there is a server to list.
---  2. :connect              -> pick /tmp/talk-other.sock from the menu
---  3. :connect              -> pick talk.sock again to come home
---  4. :connect ssh://myhost -> same UI, the remote machine's nvim
---     (the default statusline shows the remote hostname)
+--   Also: :connect! goes away; plain :connect stops the server you leave
+--   when no other UI is attached to it.
 
--- Which servers would :connect list? serverlist() finds the other nvims too
+---------------------------------------------------------------------------
+-- TERMINAL: a real terminal emulator (libvterm) you can script
+---------------------------------------------------------------------------
+--
+-- Demo sequence:
+--  1. Run "Start a terminal" below: a shell opens in a split.
+--  2. Run "Listen for escape sequences", then in that shell type:
+--       printf '\033]7777;hello from the shell\033\\'
+--     and nvim pops a notification. Then  cd /tmp  and watch :pwd follow.
+--  3. Run "Shell integration": every prompt gets a sign, and ]] / [[
+--     jump between prompts in Normal mode.
+--  4. Run "Send keys", "A terminal with Lua behind it", "Exit codes".
+--
+-- Terminal-mode keys: <C-\><C-n> leaves to Normal mode, i goes back in.
+
+-- Start a terminal: :terminal, term:// buffers, or jobstart with term=true
 do
-  if vim.fn.has('nvim-0.13') == 1 then
-    -- info=true (0.13): address, pid, own, and last user activity per server
-    for _, s in ipairs(vim.fn.serverlist({ info = true })) do
-      print(('%-40s pid %-7d %s'):format(s.addr, s.pid, s.own and '(this one)' or ''))
-    end
-  else
-    print('running ' .. tostring(vim.version()) .. ': the :connect menu and ssh:// need 0.13')
-    vim.print(vim.fn.serverlist({ peer = true })) -- peer=true: other nvims, not just ours
-  end
+  vim.cmd('botright 15split')
+  vim.cmd.enew()
+  -- bash --norc: PROMPT_COMMAND below is bash-only, and no rc overrides it
+  local chan = vim.fn.jobstart({ 'bash', '--norc' }, { term = true })
+  vim.g.demo_term_chan = chan -- keep it for the blocks below
+  vim.g.demo_term_buf = vim.api.nvim_get_current_buf()
+  print(('terminal on channel %d, buffer %d, pid %d'):format(
+    chan, vim.g.demo_term_buf, vim.fn.jobpid(chan)))
+  vim.cmd.wincmd('p') -- back to script.lua
+end
+
+-- Listen for escape sequences: TermRequest fires on OSC / DCS / APC output
+do
+  local group = vim.api.nvim_create_augroup('demo.termrequest', {})
+  vim.api.nvim_create_autocmd('TermRequest', {
+    group = group,
+    callback = function(ev)
+      local seq = ev.data.sequence
+      -- A made-up OSC 7777: any program in the terminal can call into nvim
+      local msg = seq:match('^\027%]7777;(.*)')
+      if msg then
+        vim.notify('terminal says: ' .. msg)
+        return
+      end
+      -- OSC 7: the shell reports its directory, nvim follows with :lcd
+      local dir = seq:match('^\027%]7;file://[^/]*(/.*)')
+      if dir and vim.fn.isdirectory(dir) == 1 then
+        vim.b[ev.buf].osc7_dir = dir
+        if vim.api.nvim_get_current_buf() == ev.buf then vim.cmd.lcd(dir) end
+        print('shell moved to ' .. dir)
+      end
+    end,
+  })
+  -- Teach the demo shell to report its directory after every command
+  vim.fn.chansend(vim.g.demo_term_chan,
+    [[PROMPT_COMMAND='printf "\033]7;file://%s%s\007" "$HOSTNAME" "$PWD"']] .. '\r')
+  print('listening; try the printf from the demo notes in the terminal')
+end
+
+-- Shell integration: OSC 133 marks each prompt, ]] and [[ jump between them
+do
+  local ns = vim.api.nvim_create_namespace('demo.prompt')
+  vim.api.nvim_create_autocmd('TermRequest', {
+    group = vim.api.nvim_create_augroup('demo.prompt', {}),
+    callback = function(ev)
+      if ev.data.sequence:match('^\027%]133;A') then
+        local lnum = ev.data.cursor[1]
+        if lnum > 0 then
+          vim.api.nvim_buf_set_extmark(ev.buf, ns, lnum - 1, 0, {
+            sign_text = '▶', sign_hl_group = 'SpecialChar',
+          })
+        end
+      end
+    end,
+  })
+  local win = vim.fn.bufwinid(vim.g.demo_term_buf)
+  if win ~= -1 then vim.wo[win].signcolumn = 'auto' end
+  -- Emit OSC 133;A at each prompt (keeping the OSC 7 from the block above)
+  vim.fn.chansend(vim.g.demo_term_chan,
+    [[PROMPT_COMMAND="$PROMPT_COMMAND"'; printf "\033]133;A\007"']] .. '\r')
+  print('prompts now get a sign; run a few commands, then ]] / [[ in Normal mode')
+end
+
+-- Send keys: chansend types into the terminal; b:term_title is its title
+do
+  local chan = vim.g.demo_term_chan
+  vim.fn.chansend(chan, 'echo "typed by Lua at $(date +%T)"; ls\r')
+  vim.fn.chansend(chan, [[printf '\033]2;my demo title\007']] .. '\r')
+  vim.defer_fn(function()
+    print('title:', vim.b[vim.g.demo_term_buf].term_title)
+  end, 300)
+end
+
+-- A terminal with Lua behind it: nvim_open_term renders ANSI, no process
+do
+  vim.cmd('botright 10split')
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_win_set_buf(0, buf)
+  local chan
+  chan = vim.api.nvim_open_term(buf, {
+    -- Every key typed in Terminal mode comes here; echo it back, shouting
+    on_input = function(_, _, _, data)
+      vim.api.nvim_chan_send(chan, data == '\r' and '\r\n> ' or data:upper())
+    end,
+  })
+  vim.api.nvim_chan_send(chan, table.concat({
+    '\027[1;35mHello\027[0m from \027[4mnvim_open_term\027[0m',
+    '\027[32mgreen\027[0m \027[33myellow\027[0m \027[44m blue bg \027[0m',
+    'type here (press i first), it SHOUTS back',
+    '> ',
+  }, '\r\n'))
+end
+
+-- Exit codes: TermClose reports the status of the job
+do
+  vim.api.nvim_create_autocmd('TermClose', {
+    group = vim.api.nvim_create_augroup('demo.termclose', {}),
+    callback = function(ev)
+      print(('terminal %d exited with status %d'):format(ev.buf, vim.v.event.status))
+    end,
+  })
+  vim.fn.chansend(vim.g.demo_term_chan, 'exit 3\r')
 end

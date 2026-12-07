@@ -46,12 +46,26 @@ Every `nvim` is a server; the terminal UI is just a client (`:h ui-lifecycle`)
 <!-- pause -->
 - `vim.rpcrequest()` — drive any nvim from Lua, with the API the UIs use
 
-## Coming in 0.13: `:connect` everywhere
+## Heads up: 0.13 is coming soon
+
+Not in 0.12 (what this demo runs), but close:
 
 - `:connect` — no arguments: pick from known servers and `~/.ssh/config` hosts
 <!-- pause -->
 - `:connect ssh://[user@]host[:port]` — your UI, a remote nvim, over SSH
 <!-- pause -->
-- Copies your config over and installs nvim on the remote if needed
+- Installs nvim and copies your config to the remote if needed
 <!-- pause -->
 - `:detach!` — survive a dropped connection, then `:connect` to pick it back up
+
+## Terminal: a real terminal emulator you can script
+
+- `:terminal`, or `jobstart(cmd, { term = true })` from Lua
+<!-- pause -->
+- `chansend()` types into it; `b:term_title` and `TermClose` report back
+<!-- pause -->
+- `TermRequest` — catch escape sequences (OSC / DCS / APC) the program prints
+<!-- pause -->
+- OSC 7: the shell reports its directory; OSC 133 marks prompts for `]]` / `[[`
+<!-- pause -->
+- `nvim_open_term()` — a terminal with Lua behind it, no process needed
