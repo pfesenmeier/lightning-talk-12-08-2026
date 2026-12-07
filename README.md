@@ -13,6 +13,7 @@ Requirements:
     its `bin/` on `$PATH`
 - `git` and `curl` (for `vim.pack` and `vim.net.request`), and `bash` (for the
   terminal demos)
+- A C compiler (`cc`, or `$CC`), Linux or macOS, for `:Doom`
 - A Nerd Font in your terminal, for render-markdown's icons
 
 Then start Neovim with the talk config, which installs the plugins on first
@@ -28,6 +29,11 @@ Keys:
 
 - `<Space>s` toggles the slides (`slides.md`)
 - `<C-b>` toggles in and out of Terminal mode
+- `:Doom` plays DOOM ([actually-doom.nvim](https://github.com/seandewar/actually-doom.nvim)):
+  pick `1` (the bundled shareware WAD); the first run builds it, which takes
+  under a minute. Arrows move, `x` fires, Space opens doors, `<C-\><C-n>`
+  leaves Terminal mode. In kitty, Ghostty or WezTerm it draws real pixels with
+  the kitty graphics protocol; `CTRL-K` switches to colored cells and back.
 
 The config turns on ui2, Neovim's experimental new message UI: output shows in
 a window at the bottom right for 10 seconds with no "Press ENTER" prompt, and

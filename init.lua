@@ -38,6 +38,7 @@ vim.pack.add({
   'https://github.com/MeanderingProgrammer/render-markdown.nvim',
   'https://github.com/pfesenmeier/slidedeck.nvim',
   'https://github.com/pfesenmeier/plex.nvim',
+  'https://github.com/seandewar/actually-doom.nvim',
 })
 
 -- render-markdown: draws headings, tables and code blocks in the slides.
@@ -59,6 +60,31 @@ vim.api.nvim_create_autocmd('TermOpen', {
     vim.keymap.set('n', '<C-b>', '<Cmd>startinsert<CR>', { buffer = ev.buf, desc = 'Enter Terminal mode' })
   end,
 })
+
+-- actually-doom: `:Doom` plays the bundled shareware DOOM. The first run
+-- builds it with your C compiler (`cc`, or `$CC`). In kitty, Ghostty or
+-- WezTerm it draws real pixels with the kitty graphics protocol; elsewhere it
+-- falls back to colored cells. In the game, CTRL-K switches between the two.
+-- On Linux the build links `-lm` before the object files, which breaks on
+-- linkers that default to --as-needed (Ubuntu, Debian): "undefined reference
+-- to `powf'". Same flags here, with -lm moved to the end.
+if vim.fn.has('linux') == 1 then
+  local cflags = { vim.env.CC or 'cc', '-std=c99', '-DNDEBUG', '-DFEATURE_SOUND', '-O3',
+    '-D_POSIX_C_SOURCE=199309', '-D_GNU_SOURCE', '-flto=auto' }
+  require('actually-doom').setup({
+    build = {
+      cc = {
+        compile_cmd = function(src, obj)
+          return vim.list_extend(vim.deepcopy(cflags), { '-c', src, '-o', obj })
+        end,
+        link_cmd = function(objs, exe)
+          local cmd = vim.list_extend(vim.deepcopy(cflags), { '-o', exe })
+          return vim.list_extend(vim.list_extend(cmd, objs), { '-lm' })
+        end,
+      },
+    },
+  })
+end
 
 -- LSP: lua-language-server, registered with no plugin. Install it first, see
 -- README.md. `library` points it at Neovim's runtime, so it knows `vim.*`.

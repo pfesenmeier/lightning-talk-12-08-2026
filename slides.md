@@ -69,3 +69,19 @@ Not in 0.12 (what this demo runs), but close:
 - OSC 7: the shell reports its directory; OSC 133 marks prompts for `]]` / `[[`
 <!-- pause -->
 - `nvim_open_term()` — a terminal with Lua behind it, no process needed
+
+## Closer: DOOM, built from the same parts
+
+`actually-doom.nvim` — `:Doom`, no shell, no pty
+
+- `vim.system()` — runs the DOOM process in the background
+<!-- pause -->
+- `vim.uv.new_pipe()` — a socket: frames come in, keys go out
+<!-- pause -->
+- `nvim_open_term()` — the screen: a terminal buffer used as a canvas
+<!-- pause -->
+- `nvim_chan_send()` — draws each frame with escape codes: colored cells, or kitty graphics that point at shared memory for real pixels
+<!-- pause -->
+- `vim.on_key()` — catches your keys and sends them to DOOM
+
+`:Doom`, pick `1` — arrows move, `x` fires, Space opens doors, `<C-\><C-n>` to escape
