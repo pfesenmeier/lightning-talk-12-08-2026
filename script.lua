@@ -52,13 +52,15 @@ do
   for _, f in ipairs({ 'a.lua', 'b.md', 'c.lua' }) do
     table.insert(by_ext[vim.fs.ext(f)], f)
   end
-  vim.print(by_ext) --> { lua = { 'a.lua', 'c.lua' }, md = { 'b.md' } }
+  print(vim.inspect(by_ext, { -- hide the metatables defaulttable adds
+    process = function(item, path) if path[#path] ~= vim.inspect.METATABLE then return item end end,
+  })) --> { lua = { 'a.lua', 'c.lua' }, md = { 'b.md' } }
 end
 
 -- Strings: split, trim, startswith, inspect
 do
   vim.print(vim.split('a,b,,c', ',')) --> { 'a', 'b', '', 'c' }
-  vim.print(vim.split('a,b,,c', ',', { trimempty = true, plain = true }))
+  vim.print(vim.split(',a,b,,c,', ',', { trimempty = true })) --> same: empty ends dropped
   print('[' .. vim.trim('   padded   ') .. ']') --> [padded]
   print(vim.startswith('neovim', 'neo'), vim.endswith('neovim', 'vim')) --> true true
   print(vim.inspect({ nested = { 1, 2, { deep = true } } }))
@@ -209,14 +211,18 @@ end
 
 -- LSP: ask the attached servers for this file's symbols
 do
-  for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+  local clients = vim.lsp.get_clients({ bufnr = 0 })
+  if #clients == 0 then return print('no LSP client attached; run the block above') end
+  for _, client in ipairs(clients) do
     print('attached:', client.name, client.root_dir)
   end
   local params = { textDocument = vim.lsp.util.make_text_document_params() }
   vim.lsp.buf_request_all(0, 'textDocument/documentSymbol', params, function(results)
     for _, res in pairs(results) do
-      for _, sym in ipairs(res.result or {}) do
-        print(vim.lsp.protocol.SymbolKind[sym.kind], sym.name)
+      local symbols = res.result or {}
+      print(#symbols .. ' symbols, the first few:')
+      for i = 1, math.min(8, #symbols) do
+        print('  ' .. vim.lsp.protocol.SymbolKind[symbols[i].kind], symbols[i].name)
       end
     end
   end)
@@ -345,7 +351,9 @@ do
   print('now try  :connect /tmp/talk-other.sock')
 end
 
--- Other nvims on this machine: peer=true lists servers this one did not start
+-- Other nvims on this machine: peer=true lists servers this one did not start.
+-- It finds nvims at their default address (no --listen), so start one in
+-- another terminal with plain `nvim` first; /tmp/talk-other.sock won't show.
 do
   print('ours:  ', table.concat(vim.fn.serverlist(), ', '))
   print('peers: ', table.concat(vim.fn.serverlist({ peer = true }), ', '))
@@ -384,7 +392,9 @@ end
 --     and nvim pops a notification. Then  cd /tmp  and watch :pwd follow.
 --  3. Run "Shell integration": every prompt gets a sign, and ]] / [[
 --     jump between prompts in Normal mode.
---  4. Run "Send keys", "A terminal with Lua behind it", "Exit codes".
+--  4. Run "Send keys", then "A terminal with Lua behind it": the cursor
+--     lands in the new split, press i and type. <C-\><C-n> then <C-w>p to
+--     get back to script.lua, and run "Exit codes".
 --
 -- Terminal-mode keys: <C-\><C-n> leaves to Normal mode, i goes back in.
 
