@@ -193,20 +193,15 @@ do
   end
 end
 
--- LSP: configure and enable a server, no plugin (needs lua-language-server)
+-- LSP: what init.lua registered (vim.lsp.config + vim.lsp.enable, no plugin)
 do
-  vim.lsp.config('lua_ls', {
-    cmd = { 'lua-language-server' },
-    filetypes = { 'lua' },
-    root_markers = { { '.luarc.json', '.luarc.jsonc' }, '.git' },
-    settings = { Lua = { runtime = { version = 'LuaJIT' } } },
-  })
-  if vim.fn.executable('lua-language-server') == 1 then
-    vim.lsp.enable('lua_ls') -- attaches to this buffer and every Lua buffer after
-    print('lua_ls enabled; give it a second, then run the next block')
-  else
-    print('lua-language-server is not on $PATH')
-  end
+  local cfg = vim.lsp.config.lua_ls
+  if not cfg then return print('lua_ls is not registered: start with  nvim -u init.lua') end
+  print('cmd:         ', table.concat(cfg.cmd, ' '))
+  print('filetypes:   ', table.concat(cfg.filetypes, ', '))
+  print('library:     ', table.concat(cfg.settings.Lua.workspace.library, ', '))
+  print('enabled:     ', vim.lsp.is_enabled('lua_ls'))
+  print('installed at:', vim.fn.exepath('lua-language-server'))
 end
 
 -- LSP: ask the attached servers for this file's symbols
@@ -224,6 +219,22 @@ do
       for i = 1, math.min(8, #symbols) do
         print('  ' .. vim.lsp.protocol.SymbolKind[symbols[i].kind], symbols[i].name)
       end
+    end
+  end)
+end
+
+-- LSP: hover over vim.deepcopy, the docs come from Neovim's own runtime
+do
+  local lnum = vim.fn.search([[vim\.deepcopy(defaults)]], 'nw') -- in the Tables block
+  local col = vim.fn.getline(lnum):find('deepcopy') - 1
+  local params = {
+    textDocument = vim.lsp.util.make_text_document_params(),
+    position = { line = lnum - 1, character = col },
+  }
+  vim.lsp.buf_request_all(0, 'textDocument/hover', params, function(results)
+    for _, res in pairs(results) do
+      local text = res.result and res.result.contents.value or 'no hover yet, try again'
+      print(table.concat(vim.list_slice(vim.split(text, '\n'), 1, 12), '\n'))
     end
   end)
 end
@@ -393,10 +404,11 @@ end
 --  3. Run "Shell integration": every prompt gets a sign, and ]] / [[
 --     jump between prompts in Normal mode.
 --  4. Run "Send keys", then "A terminal with Lua behind it": the cursor
---     lands in the new split, press i and type. <C-\><C-n> then <C-w>p to
+--     lands in the new split, press <C-b> and type. <C-b> then <C-w>p to
 --     get back to script.lua, and run "Exit codes".
 --
--- Terminal-mode keys: <C-\><C-n> leaves to Normal mode, i goes back in.
+-- Terminal-mode keys: <C-b> toggles in and out of Terminal mode (init.lua
+-- maps it; the built-in way out is <C-\><C-n>, and i goes back in).
 
 -- Start a terminal: :terminal, term:// buffers, or jobstart with term=true
 do
@@ -413,6 +425,7 @@ end
 
 -- Listen for escape sequences: TermRequest fires on OSC / DCS / APC output
 do
+  if not vim.g.demo_term_chan then return print('run "Start a terminal" first') end
   local group = vim.api.nvim_create_augroup('demo.termrequest', {})
   vim.api.nvim_create_autocmd('TermRequest', {
     group = group,
@@ -441,6 +454,7 @@ end
 
 -- Shell integration: OSC 133 marks each prompt, ]] and [[ jump between them
 do
+  if not vim.g.demo_term_chan then return print('run "Start a terminal" first') end
   local ns = vim.api.nvim_create_namespace('demo.prompt')
   vim.api.nvim_create_autocmd('TermRequest', {
     group = vim.api.nvim_create_augroup('demo.prompt', {}),
@@ -465,6 +479,7 @@ end
 
 -- Send keys: chansend types into the terminal; b:term_title is its title
 do
+  if not vim.g.demo_term_chan then return print('run "Start a terminal" first') end
   local chan = vim.g.demo_term_chan
   vim.fn.chansend(chan, 'echo "typed by Lua at $(date +%T)"; ls\r')
   vim.fn.chansend(chan, [[printf '\033]2;my demo title\007']] .. '\r')
@@ -495,6 +510,7 @@ end
 
 -- Exit codes: TermClose reports the status of the job
 do
+  if not vim.g.demo_term_chan then return print('run "Start a terminal" first') end
   vim.api.nvim_create_autocmd('TermClose', {
     group = vim.api.nvim_create_augroup('demo.termclose', {}),
     callback = function(ev)

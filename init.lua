@@ -37,8 +37,39 @@ vim.pack.add({
 require('render-markdown').setup({})
 
 -- slidedeck: `:Slidedeck [file]` toggles the presentation.
-require('slidedeck').setup()
+-- `file` is slides.md next to this init.lua, so <Leader>s works right away.
+local talk_dir = vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, 'S').source:sub(2)))
+require('slidedeck').setup({ file = vim.fs.joinpath(talk_dir, 'slides.md') })
 vim.keymap.set('n', '<Leader>s', '<Cmd>Slidedeck<CR>', { desc = 'Slidedeck' })
+
+-- Terminal: <C-b> toggles in and out of Terminal mode.
+vim.keymap.set('t', '<C-b>', [[<C-\><C-n>]], { desc = 'Leave Terminal mode' })
+vim.api.nvim_create_autocmd('TermOpen', {
+  group = vim.api.nvim_create_augroup('talk.term', {}),
+  callback = function(ev)
+    -- Only in terminal buffers, so <C-b> (page up) still works elsewhere.
+    vim.keymap.set('n', '<C-b>', '<Cmd>startinsert<CR>', { buffer = ev.buf, desc = 'Enter Terminal mode' })
+  end,
+})
+
+-- LSP: lua-language-server, registered with no plugin. Install it first, see
+-- README.md. `library` points it at Neovim's runtime, so it knows `vim.*`.
+vim.lsp.config('lua_ls', {
+  cmd = { 'lua-language-server' },
+  filetypes = { 'lua' },
+  root_markers = { { '.luarc.json', '.luarc.jsonc' }, '.git' },
+  settings = {
+    Lua = {
+      runtime = { version = 'LuaJIT' },
+      workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
+    },
+  },
+})
+if vim.fn.executable('lua-language-server') == 1 then
+  vim.lsp.enable('lua_ls')
+else
+  vim.notify('lua-language-server is not on $PATH: see README.md', vim.log.levels.WARN)
+end
 
 -- plex: set up projects and term eagerly, since every workspace's nvim loads
 -- this same config.

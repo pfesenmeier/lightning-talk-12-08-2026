@@ -1,5 +1,34 @@
 # lightning-talk-12-08-2026
 
+## Setup
+
+Requirements:
+
+- Neovim 0.12 or later
+- [lua-language-server](https://luals.github.io/#install), on `$PATH`:
+  - macOS: `brew install lua-language-server`
+  - Arch: `pacman -S lua-language-server`
+  - Anything else: unpack a
+    [release](https://github.com/LuaLS/lua-language-server/releases) and put
+    its `bin/` on `$PATH`
+- `git` and `curl` (for `vim.pack` and `vim.net.request`), and `bash` (for the
+  terminal demos)
+- A Nerd Font in your terminal, for render-markdown's icons
+
+Then start Neovim with the talk config, which installs the plugins on first
+run and registers lua-language-server:
+
+```sh
+nvim -u init.lua script.lua
+```
+
+Check it with `:checkhealth vim.lsp`.
+
+Keys:
+
+- `<Space>s` toggles the slides (`slides.md`)
+- `<C-b>` toggles in and out of Terminal mode
+
 ## Neovim stdlib highlights
 
 Demos for each are in [`script.lua`](script.lua): select a block with `vip`,
