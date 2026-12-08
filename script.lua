@@ -1,4 +1,5 @@
--- Live demos for the "Lua stdlib" and "Editor stdlib" slides. Needs Neovim 0.12+.
+-- Live demos for the "Batteries included" slide and the ones after it.
+-- Needs Neovim 0.12+.
 --
 -- Each example is one paragraph with no blank lines inside, so:
 --   vip        select the block under the cursor
@@ -9,148 +10,14 @@
 -- do not survive from one :lua to the next anyway.
 
 ---------------------------------------------------------------------------
--- LUA STDLIB: the `vim` module
+-- BATTERIES INCLUDED: the editor as a runtime
 ---------------------------------------------------------------------------
 
--- vim.iter: one chainable API over lists, dicts and plain Lua iterators
+-- Plugins: vim.pack (new in 0.12) installed everything init.lua asked for
 do
-  local nums = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }
-  local odd_squares = vim.iter(nums)
-    :filter(function(n) return n % 2 == 1 end)
-    :map(function(n) return n * n end)
-    :totable()
-  vim.print(odd_squares) --> { 1, 9, 25, 49, 81 }
-  print(vim.iter(nums):fold(0, function(sum, n) return sum + n end)) --> 55
-  -- take() with a predicate and unique() are new in 0.12
-  vim.print(vim.iter({ 1, 2, 3, 10, 1 }):take(function(n) return n < 5 end):totable()) --> { 1, 2, 3 }
-  vim.print(vim.iter({ 'a', 'b', 'a', 'c', 'b' }):unique():totable()) --> { 'a', 'b', 'c' }
-end
-
--- vim.iter on any iterator: gmatch, dict pairs, enumerate, join
-do
-  local words = vim.iter(('the quick brown fox'):gmatch('%a+'))
-    :map(string.upper)
-    :join(' | ')
-  print(words) --> THE | QUICK | BROWN | FOX
-  -- dicts yield (key, value); vim.spairs walks them in sorted key order
-  local cfg = vim.iter(vim.spairs({ theme = 'dark', font = 'mono', size = 14 }))
-    :map(function(k, v) return k .. '=' .. tostring(v) end)
-    :join(', ')
-  print(cfg) --> font=mono, size=14, theme=dark
-  vim.iter({ 'a', 'b', 'c' }):enumerate():each(function(i, s) print(i, s) end)
-end
-
--- Tables: deepcopy, deep merge, auto-vivifying tables
-do
-  local defaults = { ui = { border = 'rounded', width = 80 }, keys = { 'q' } }
-  local copy = vim.deepcopy(defaults)
-  copy.ui.width = 120
-  print('original untouched:', defaults.ui.width) --> 80
-  local merged = vim.tbl_deep_extend('force', defaults, { ui = { width = 100 } })
-  vim.print(merged) --> ui keeps border = 'rounded', width becomes 100
-  local by_ext = vim.defaulttable() -- missing keys spring into empty tables
-  for _, f in ipairs({ 'a.lua', 'b.md', 'c.lua' }) do
-    table.insert(by_ext[vim.fs.ext(f)], f)
+  for _, p in ipairs(vim.pack.get(nil, { info = false })) do
+    print(('%-22s %s  %s'):format(p.spec.name, p.rev:sub(1, 7), p.active and 'loaded' or ''))
   end
-  print(vim.inspect(by_ext, { -- hide the metatables defaulttable adds
-    process = function(item, path) if path[#path] ~= vim.inspect.METATABLE then return item end end,
-  })) --> { lua = { 'a.lua', 'c.lua' }, md = { 'b.md' } }
-end
-
--- Strings: split, trim, startswith, inspect
-do
-  vim.print(vim.split('a,b,,c', ',')) --> { 'a', 'b', '', 'c' }
-  vim.print(vim.split(',a,b,,c,', ',', { trimempty = true })) --> same: empty ends dropped
-  print('[' .. vim.trim('   padded   ') .. ']') --> [padded]
-  print(vim.startswith('neovim', 'neo'), vim.endswith('neovim', 'vim')) --> true true
-  print(vim.inspect({ nested = { 1, 2, { deep = true } } }))
-end
-
--- Lists: dedupe in place and binary search (new in 0.12)
-do
-  local t = { 1, 2, 2, 3, 1, 4 }
-  vim.list.unique(t)
-  vim.print(t) --> { 1, 2, 3, 4 }
-  local sorted = { 10, 20, 30, 40 }
-  local at = vim.list.bisect(sorted, 25)
-  table.insert(sorted, at, 25)
-  vim.print(sorted) --> { 10, 20, 25, 30, 40 }
-end
-
--- Encoding: JSON (pretty printing is new in 0.12), base64, hex
-do
-  local data = { name = 'neovim', tags = { 'editor', 'lua' }, stars = 90000 }
-  print(vim.json.encode(data, { indent = '  ', sort_keys = true }))
-  vim.print(vim.json.decode('{ "a": 1 /* comments ok */ }', { skip_comments = true }))
-  local b64 = vim.base64.encode('hello, lightning talk')
-  print(b64, '->', vim.base64.decode(b64))
-  print(vim.text.hexencode('nvim')) --> 6E76696D
-end
-
--- Text diffs without a shell: vim.text.diff
-do
-  local before = 'one\ntwo\nthree\n'
-  local after = 'one\n2\nthree\nfour\n'
-  print(vim.text.diff(before, after))
-end
-
--- Versions: parse, compare, ranges
-do
-  local v = vim.version() -- the running Neovim
-  print('running', tostring(v))
-  print('>= 0.12?', vim.version.ge(v, '0.12'))
-  local range = vim.version.range('^1.2')
-  print(tostring(range), range:has('1.9.0'), range:has('2.0.0')) --> ... true false
-  print(vim.version.cmp('1.10.0', '1.9.3')) --> 1 (not fooled by string order)
-end
-
--- vim.re: PEG grammars (LPeg) when Lua patterns are not enough
-do
-  local kv = vim.re.compile([[
-    pairs <- {| pair (',' pair)* |}
-    pair  <- {| {%w+} '=' {%w+} |}
-  ]])
-  vim.print(kv:match('a=1,b=2,c=3')) --> { { 'a', '1' }, { 'b', '2' }, { 'c', '3' } }
-end
-
----------------------------------------------------------------------------
--- EDITOR STDLIB: the editor as a runtime
----------------------------------------------------------------------------
-
--- File system: find the project root, list it, find files by predicate
-do
-  local root = vim.fs.root(0, { '.git', 'init.lua' }) or vim.uv.cwd()
-  print('root:', root)
-  for name, type in vim.fs.dir(root) do
-    print(type, name)
-  end
-  local lua_files = vim.fs.find(function(name) return vim.fs.ext(name) == 'lua' end, {
-    path = root, type = 'file', limit = math.huge,
-  })
-  for _, f in ipairs(lua_files) do
-    print('lua:', vim.fs.relpath(root, f))
-  end
-  print(vim.fs.joinpath(root, 'slides.md'))
-end
-
--- File watcher: libuv fs_event (inotify / FSEvents under the hood)
-do
-  local path = vim.fn.tempname()
-  vim.fn.writefile({ 'v1' }, path)
-  local watcher = assert(vim.uv.new_fs_event())
-  watcher:start(path, {}, vim.schedule_wrap(function(err, fname, events)
-    print('changed:', vim.fs.basename(fname), vim.inspect(events), '->', vim.fn.readfile(path)[1])
-  end))
-  print('watching', path)
-  -- Simulate edits from "somewhere else", then clean up.
-  vim.defer_fn(function() vim.fn.writefile({ 'v2' }, path) end, 300)
-  vim.defer_fn(function() vim.fn.writefile({ 'v3' }, path) end, 800)
-  vim.defer_fn(function()
-    watcher:stop()
-    watcher:close()
-    vim.fs.rm(path)
-    print('watcher closed')
-  end, 1500)
 end
 
 -- Processes: vim.system, sync and async
@@ -223,10 +90,10 @@ do
   end)
 end
 
--- LSP: hover over vim.deepcopy, the docs come from Neovim's own runtime
+-- LSP: hover over vim.system, the docs come from Neovim's own runtime
 do
-  local lnum = vim.fn.search([[vim\.deepcopy(defaults)]], 'nw') -- in the Tables block
-  local col = vim.fn.getline(lnum):find('deepcopy') - 1
+  local lnum = vim.fn.search([[vim\.system({ 'git']], 'nw') -- in the Processes block
+  local col = vim.fn.getline(lnum):find('system') - 1
   local params = {
     textDocument = vim.lsp.util.make_text_document_params(),
     position = { line = lnum - 1, character = col },

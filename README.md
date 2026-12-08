@@ -43,28 +43,16 @@ The config turns on ui2, Neovim's experimental new message UI: output shows in
 a window at the bottom right for 10 seconds with no "Press ENTER" prompt, and
 `:messages` opens everything in a pager window (`q` closes it).
 
-## Neovim stdlib highlights
+## Neovim highlights
 
 Demos for each are in [`script.lua`](script.lua): select a block with `vip`,
 run it with `:lua`, and read the output in `:messages`.
 
-- **`vim.iter`**: `map`, `filter`, `fold`, `take`, `unique` and `join` over
-  lists, dicts and plain Lua iterators
-- **Tables**: `vim.deepcopy`, `vim.tbl_deep_extend`, `vim.defaulttable`,
-  `vim.spairs`
-- **Strings**: `vim.split`, `vim.trim`, `vim.startswith`, `vim.inspect`
-- **Lists**: `vim.list.unique` and `vim.list.bisect` (new in 0.12)
-- **Encoding**: `vim.json` (pretty output new in 0.12), `vim.base64`,
-  `vim.text.hexencode`
-- **Diffs**: `vim.text.diff`
-- **Versions**: `vim.version`: parse, compare and ranges
-- **Grammars**: `vim.re` and `vim.lpeg`
-- **File system**: `vim.fs.find`, `root`, `dir`, `joinpath`, `relpath`,
-  `ext`, `rm`
-- **File watcher**: `vim.uv.new_fs_event()`
-- **Processes**: `vim.system`, sync with `:wait()` or async with a callback
-- **Tree-sitter**: parse a buffer or a string and query it
+- **Plugins**: `vim.pack` (new in 0.12), the built-in plugin manager this
+  config uses
 - **LSP**: `vim.lsp.config()` and `vim.lsp.enable()`, with no plugin
+- **Tree-sitter**: parse a buffer or a string and query it
+- **Processes**: `vim.system`, sync with `:wait()` or async with a callback
 - **HTTP**: `vim.net.request()` to GET (new in 0.12), `vim.uv.new_tcp()` to
   serve
 - **Client / server**: `:restart`, `:detach`, `:connect` (new in 0.12),

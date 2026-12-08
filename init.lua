@@ -2,6 +2,13 @@
 -- Try it without touching your own config:
 --   nvim -u init.lua
 
+-- `-u` skips your own init.lua, but Neovim still sources the plugin/ and
+-- after/ folders of ~/.config/nvim. Those often expect globals that init.lua
+-- sets (mini.nvim-style configs use `Config`), so drop them from the path.
+local user_config = vim.fn.stdpath('config')
+vim.opt.runtimepath:remove(user_config)
+vim.opt.runtimepath:remove(vim.fs.joinpath(user_config, 'after'))
+
 -- Leader first, so mappings below pick it up.
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
@@ -123,9 +130,10 @@ function _G.TalkStatus()
   local icon = PlexTerm.get_icon(vim.api.nvim_win_get_buf(win))
   return (icon and icon .. ' ' or '') .. require('plex.explorer').statusline()
 end
-vim.o.statusline = '%<%f %h%m%r%{v:lua.TalkStatus()}%=%-14.(%l,%c%V%) %P'
+vim.o.statusline = '%<%f %h%m%r%=%{v:lua.TalkStatus()} %-14.(%l,%c%V%) %P'
 
 local explorer = require('plex.explorer')
 vim.keymap.set('n', '<Leader>ep', explorer.open, { desc = 'Projects' })
 vim.keymap.set('n', '<Leader>ew', explorer.open_workspaces, { desc = 'Workspaces' })
 vim.keymap.set('n', '<Leader>ea', explorer.open_agents, { desc = 'Agents' })
+vim.keymap.set('n', '<Leader>fw', function() PlexProjects.pick() end, { desc = 'Find workspace' })
