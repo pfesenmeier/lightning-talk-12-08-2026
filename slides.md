@@ -1,53 +1,44 @@
-## Neovim in one slide
+# Vibecoding Neovim Plugins
 
-- A text editor that runs in your terminal (a fork of Vim, since 2014)
+## "hyperextensible Vim-based text editor"
+
 <!-- pause -->
-- Configured and extended in Lua, a small scripting language
+- `:help lua-vim`
 <!-- pause -->
-- It has quietly turned into a platform: I built an AI agent manager on it
-
-## Batteries included
-
-Things that used to need a plugin now ship with the editor
-
-- **Plugin manager** — `vim.pack`, new in 0.12
+  - interact with environment: `vim.fs`, `vim.system`, `vim.net`
 <!-- pause -->
-- **Language servers** — go to definition, errors, rename, like VS Code, in two lines of config
+  - work with data: `vim.version`, `vim.uri`, `vim.json`, `vim.base64`
 <!-- pause -->
-- **Tree-sitter** — a real parser, so the editor sees functions and classes, not just text
+  - work with code: `vim.treesitter`, `vim.lsp`
 <!-- pause -->
-- **HTTP** — `vim.net.request()`, call any API from your editor
+  - niceties: `vim.iter`, `vim.tbl_get`
 
-## One editor, many screens
+## "hyperextensible Vim-based text editor"
 
-Every Neovim is a server; the window you see is just a client
-
-- `:restart` — restart the editor, keep every file and window open
+- run the server anywhere: `nvim --embed`
 <!-- pause -->
-- `:detach` — close the window, the editor keeps running; reattach from any terminal
+- use any frontend: `tui`, `GUI`, web, vscode plugin
 <!-- pause -->
-- `:connect` — point this window at a different running Neovim
+- multiplex with `:connect`, `:disconnect`, `:restart` commands (`:connect ssh://host` coming 0.13)
 <!-- pause -->
-
-Coming in 0.13: `:connect ssh://host` — edit a remote machine with your own setup
-
-## A terminal inside the editor
-
-- `:terminal` — a real terminal in a split: run your shell, tests, anything
+- execute lua scripts with `#!/usr/bin/env -S nvim -l`
 <!-- pause -->
-- Programs in it can signal the editor: "I moved to /tmp", "I'm done"
-<!-- pause -->
-- Lua can type into it, or be the program behind it
+- run embedded terminals with `:terminal`
 
-## plex.nvim: AI agents side by side
+## plex.nvim
 
-My plugin, built from the parts so far
+- handle escapes sequences:
+    - Listen for `OSC 9;4` (progress) from `dotnet`, `winget`, `cargo`
+    <!-- pause -->
+    - `OSC 7501` (Program Status Protocol) from `claude`
+    <!-- pause -->
+    - `OSC 8` (file links)
 
-- Each project gets its own Neovim server; `:connect` hops between them
 <!-- pause -->
-- Each agent runs in a terminal and signals: working, needs you, done
-<!-- pause -->
-- The agent list is text: add a line to start an agent, delete it to stop one
+- Project switching (multiple neovims)
+- Easily spin up worktrees and agents
+
+- 
 
 ## The agent calls back
 
